@@ -1,0 +1,6 @@
+#ifndef DIFFERENTIATOR_H
+#define DIFFERENTIATOR_H
+
+//enum
+
+#endif // DIFFERENTIATOR_H
