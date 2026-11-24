@@ -1,0 +1,17 @@
+digraph
+{
+	node[shape = Mrecord];
+	node0x6dc568be0790[shape = circle, style = filled, label = "sin", fillcolor = "#ff72fa", color = "#920092"];
+	 rank0[shape = point, width = 0, style = invis];
+	{ rank = same; node0x6dc568be0790; rank0 }
+	node0x6dc568be0790 -> node0x6dc568be0760 [color = "#3600fb"];
+	node0x6dc568be0760[shape = circle, style = filled, label = "cos", fillcolor = "#ff72fa", color = "#920092"];
+	 rank1[shape = point, width = 0, style = invis];
+	{ rank = same; node0x6dc568be0760; rank1 }
+	rank0 -> rank1 [shape = point, style = invis];
+	node0x6dc568be0760 -> node0x6dc568be0580 [color = "#3600fb"];
+	node0x6dc568be0580[shape = triangle, style = filled, label = "x", fillcolor = "#00f2ff", color = "#0075a7"];
+	 rank2[shape = point, width = 0, style = invis];
+	{ rank = same; node0x6dc568be0580; rank2 }
+	rank1 -> rank2 [shape = point, style = invis];
+}

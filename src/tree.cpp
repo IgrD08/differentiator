@@ -2,8 +2,9 @@
 
 static void nodePrint      (treeNode_t *root, FILE *filePointer);
 static void singleNodeDump (treeNode_t *root, int depth, FILE *filePointer);
+static void operationPrint(FILE *filePointer, differentiatorOperations_t operation);
 
-treeNode_t *createNode(treeNode_t *parent, treeElem_t value)
+treeNode_t *createNode (differentiatorNodeTypes_t type, nodeData_t data, treeNode_t *left, treeNode_t *right)
 {
     treeNode_t *newNode = (treeNode_t *)calloc(1, sizeof(treeNode_t));
 
@@ -12,55 +13,14 @@ treeNode_t *createNode(treeNode_t *parent, treeElem_t value)
         return NULL;
     }
 
-    char *copy = strdup(value);
+    newNode->type  = type;
+    newNode->data  = data;
+    newNode->left  = left;
+    newNode->right = right;
 
-    newNode->data = copy;
-
-    newNode->parent = parent;
-
-    if (newNode->data)
-        LOG("Tree after adding " SPEC " after %p:\n", newNode->data, newNode->parent);
+    LOG("Tree after adding " TREE_SPEC ":\n", newNode->data);
 
     return newNode;
-}
-
-treeNode_t *addToLeft(treeNode_t *parent, treeElem_t value)
-{
-    if (parent == NULL || parent->left != NULL)
-    {
-        return NULL;
-    }
-
-    parent->left = createNode(parent, value);
-
-    return parent->left;
-}
-
-treeNode_t *addToRight(treeNode_t *parent, treeElem_t value)
-{
-    if (parent == NULL || parent->right != NULL)
-    {
-        return NULL;
-    }
-
-    parent->right = createNode(parent, value);
-
-    return parent->right;
-}
-
-treeNode_t *nodeGoLeft(treeNode_t *node)
-{
-    return (node != NULL) ? node->left : NULL;
-}
-
-treeNode_t *nodeGoRight(treeNode_t *node)
-{
-    return (node != NULL) ? node->right : NULL;
-}
-
-treeNode_t *nodeGoUp(treeNode_t *node)
-{
-   return (node != NULL) ? node->parent : NULL;
 }
 
 void deleteNode(treeNode_t *node)
@@ -76,8 +36,6 @@ void deleteNode(treeNode_t *node)
         {
             deleteNode(node->right);
         }
-
-        free(node->data);
 
         free(node);
     }
@@ -119,7 +77,30 @@ void nodePrint(treeNode_t *root, FILE *filePointer)
         nodePrint(root->left, filePointer);
     }
 
-    fprintf(filePointer, SPEC, root->data);
+    switch (root->type)
+    {
+        case NUM:
+
+            fprintf(filePointer, TREE_SPEC, root->data.val);
+
+            break;
+
+        case VAR:
+
+            fprintf(filePointer, "%c", root->data.var);
+
+            break;
+
+        case OP:
+
+            operationPrint(filePointer, root->data.op);
+
+            break;
+
+        default:
+
+            break;
+    }
 
     if (root->right)
     {
@@ -187,8 +168,34 @@ void singleNodeDump(treeNode_t *node, int depth, FILE *filePointer)
         return;
     }
 
-    fprintf(filePointer, "\tnode%p[style = filled, label = \"{value = " SPEC " | address = %p |  parent = %p | { left = %p | right = %p }}\", fillcolor = \"#95ff72\", color = \"#259200\"];\n",
-            node, node->data, node, node->parent, node->left, node->right);
+    switch (node->type)
+    {
+        case NUM:
+
+            fprintf(filePointer, "\tnode%p[shape = box, style = filled, label = \"" TREE_SPEC "\", fillcolor = \"#95ff72\", color = \"#259200\"];\n",
+                    node, node->data.val);
+
+            break;
+
+        case VAR:
+
+            fprintf(filePointer, "\tnode%p[shape = triangle, style = filled, label = \"%c\", fillcolor = \"#00f2ff\", color = \"#0075a7\"];\n",
+                    node, node->data.var);
+
+            break;
+
+        case OP:
+
+            fprintf(filePointer, "\tnode%p[shape = circle, style = filled, label = \"", node);
+            operationPrint(filePointer, node->data.op);
+            fprintf(filePointer, "\", fillcolor = \"#ff72fa\", color = \"#920092\"];\n");
+
+            break;
+
+        default:
+
+            break;
+    }
 
     fprintf(filePointer, "\t rank%d[shape = point, width = 0, style = invis];\n", depth);
 
@@ -201,14 +208,14 @@ void singleNodeDump(treeNode_t *node, int depth, FILE *filePointer)
 
     if (node->left)
     {
-        fprintf(filePointer, "\tnode%p -> node%p [label = \"Да\", color = \"#00fbda\"];\n", node, node->left);
+        fprintf(filePointer, "\tnode%p -> node%p [color = \"#3600fb\"];\n", node, node->left);
 
         singleNodeDump(node->left, depth + 1, filePointer);
     }
 
     if (node->right)
     {
-        fprintf(filePointer, "\tnode%p -> node%p [label = \"Нет\", color = \"#ff00e6\"];\n", node, node->right);
+        fprintf(filePointer, "\tnode%p -> node%p [color = \"#3600fb\"];\n", node, node->right);
 
         singleNodeDump(node->right, depth + 1, filePointer);
     }
@@ -216,3 +223,68 @@ void singleNodeDump(treeNode_t *node, int depth, FILE *filePointer)
     return;
 }
 
+void operationPrint(FILE *filePointer, differentiatorOperations_t operation)
+{
+    switch (operation)
+    {
+        case ADD:
+
+            fprintf(filePointer, "+");
+
+            break;
+
+        case SUB:
+
+            fprintf(filePointer, "-");
+
+            break;
+
+        case MUL:
+
+            fprintf(filePointer, "*");
+
+            break;
+
+        case DIV:
+
+            fprintf(filePointer, "/");
+
+            break;
+
+        case EXP:
+
+            fprintf(filePointer, "^");
+
+            break;
+
+        case SIN:
+
+            fprintf(filePointer, "sin");
+
+            break;
+
+        case COS:
+
+            fprintf(filePointer, "cos");
+
+            break;
+
+        case TAN:
+
+            fprintf(filePointer, "tan");
+
+            break;
+
+        case LN:
+
+            fprintf(filePointer, "ln");
+
+            break;
+
+        default:
+
+            break;
+    }
+
+    return;
+}
