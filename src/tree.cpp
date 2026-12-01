@@ -2,7 +2,6 @@
 
 static void nodePrint      (treeNode_t *root, FILE *filePointer);
 static void singleNodeDump (treeNode_t *root, int depth, FILE *filePointer);
-static void operationPrint(FILE *filePointer, differentiatorOperations_t operation);
 
 treeNode_t *createNode (differentiatorNodeTypes_t type, nodeData_t data, treeNode_t *left, treeNode_t *right)
 {
@@ -230,55 +229,102 @@ void operationPrint(FILE *filePointer, differentiatorOperations_t operation)
         case ADD:
 
             fprintf(filePointer, "+");
-
             break;
 
         case SUB:
 
             fprintf(filePointer, "-");
-
             break;
 
         case MUL:
 
             fprintf(filePointer, "*");
-
             break;
 
         case DIV:
 
             fprintf(filePointer, "/");
-
             break;
 
         case EXP:
 
             fprintf(filePointer, "^");
-
             break;
 
         case SIN:
 
             fprintf(filePointer, "sin");
-
             break;
 
         case COS:
 
             fprintf(filePointer, "cos");
-
             break;
 
         case TAN:
 
             fprintf(filePointer, "tan");
+            break;
 
+        case COT:
+
+            fprintf(filePointer, "cot");
+            break;
+
+        case ARCSIN:
+
+            fprintf(filePointer, "arcsin");
+            break;
+
+        case ARCCOS:
+
+            fprintf(filePointer, "arccos");
+            break;
+
+        case ARCTAN:
+
+            fprintf(filePointer, "arctan");
+            break;
+
+        case ARCCOT:
+
+            fprintf(filePointer, "arccot");
+            break;
+
+        case SINH:
+
+            fprintf(filePointer, "sinh");
+            break;
+
+        case COSH:
+
+            fprintf(filePointer, "cosh");
+            break;
+
+        case TANH:
+
+            fprintf(filePointer, "tanh");
+            break;
+
+        case COTH:
+
+            fprintf(filePointer, "coth");
             break;
 
         case LN:
 
             fprintf(filePointer, "ln");
+            break;
 
+        case SQRT:
+
+            fprintf(filePointer, "sqrt");
+            break;
+
+
+        case UNARY_MINUS:
+
+            fprintf(filePointer, "-");
             break;
 
         default:

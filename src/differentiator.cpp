@@ -4,6 +4,17 @@
 
 static treeNode_t *loadNode(char *treeBuffer, int *index);
 static treeNode_t *createNodeWithCorrectType(char *string, treeNode_t *left, treeNode_t *right);
+static void texNodeDump(treeNode_t *node, FILE *filePointer);
+static void texPrefixOperationPrint(treeNode_t *node, FILE *filePointer, differentiatorOperations_t operation);
+static void texInfixOperationPrint(treeNode_t *node, FILE *filePointer, differentiatorOperations_t operation);
+static void expandDiffs(treeNode_t *node, const char differentiationVariable);
+static treeNode_t *applyDiffRule(treeNode_t *node, const char differentiationVariable);
+static int getRandomValue(int value);
+static treeNode_t *texRoot = NULL;
+static FILE *texFile = NULL;
+static const char *funnyPhrases[] = {
+                                     "Очевидно, что:\n", "Путем несложных математических преобразований получим:\n", "Нетрудно заметить, что выражение можно упростить до:\n"
+                                    };
 
 treeNode_t *loadTree(const char *fileName)
 {
@@ -105,21 +116,70 @@ treeNode_t *createNodeWithCorrectType(char *string, treeNode_t *left, treeNode_t
         return _NUM(value);
     }
 
-    if (strcmp(string, "+")   == 0) return _ADD(left, right);//TODO add switch
-    if (strcmp(string, "-")   == 0) return _SUB(left, right);
-    if (strcmp(string, "*")   == 0) return _MUL(left, right);
-    if (strcmp(string, "/")   == 0) return _DIV(left, right);
-    if (strcmp(string, "^")   == 0) return _EXP(left, right);
-    if (strcmp(string, "sin") == 0) return _SIN(      right);
-    if (strcmp(string, "cos") == 0) return _COS(      right);
-    if (strcmp(string, "tan") == 0) return _TAN(      right);
-    if (strcmp(string, "ln")  == 0) return _LN(      right);
+    if (strcmp(string, "+")      == 0) return _ADD(left, right);//TODO add switch
+    if (strcmp(string, "-") == 0 && left != NULL) return _SUB(left, right);
+    if (strcmp(string, "*")      == 0) return _MUL(left, right);
+    if (strcmp(string, "/")      == 0) return _DIV(left, right);
+    if (strcmp(string, "^")      == 0) return _EXP(left, right);
+    if (strcmp(string, "sin")    == 0) return _SIN(      right);
+    if (strcmp(string, "cos")    == 0) return _COS(      right);
+    if (strcmp(string, "tan")    == 0) return _TAN(      right);
+    if (strcmp(string, "cot")    == 0) return _COT(      right);
+    if (strcmp(string, "arcsin") == 0) return _ARCSIN(   right);
+    if (strcmp(string, "arccos") == 0) return _ARCCOS(   right);
+    if (strcmp(string, "arctan") == 0) return _ARCTAN(   right);
+    if (strcmp(string, "arccot") == 0) return _ARCCOT(   right);
+    if (strcmp(string, "sinh")   == 0) return _SINH(     right);
+    if (strcmp(string, "cosh")   == 0) return _COSH(     right);
+    if (strcmp(string, "tanh")   == 0) return _TANH(     right);
+    if (strcmp(string, "coth")   == 0) return _COTH(     right);
+    if (strcmp(string, "ln")     == 0) return _LN(       right);
+    if (strcmp(string, "sqrt")   == 0) return _SQRT(     right);
+    if (strcmp(string, "-")      == 0) return _UNARY_MINUS(right);
 
     return _VAR('x');
 }
 
-
 treeNode_t *differentiate(treeNode_t *node, const char differentiationVariable)
+{
+    treeNode_t *diffRoot = _DIFF(copyTree(node));
+    texRoot = diffRoot;
+
+    fprintf(texFile, "Продифференцируем простенькое выражение:");
+
+    fprintf(texFile, "\n\\[\n");
+    texNodeDump(node, texFile);
+    fprintf(texFile, "\n\\]\n");
+
+    expandDiffs(diffRoot, 'x');
+
+    return diffRoot;
+}
+
+void expandDiffs(treeNode_t *node, const char differentiationVariable)
+{
+    if (node == NULL) return;
+
+    if (node->type == OP && node->data.op == DIFF)
+    {
+        treeNode_t *child = node->right;
+        treeNode_t *subTree = applyDiffRule(child, differentiationVariable);
+
+        destroyTree(child);
+        *node = *subTree;
+
+        free(subTree);
+
+        texPlayfulDump(texRoot);
+    }
+
+    expandDiffs(node->left, differentiationVariable);
+    expandDiffs(node->right, differentiationVariable);
+
+    return;
+}
+
+treeNode_t *applyDiffRule(treeNode_t *node, const char differentiationVariable)
 {
     switch (node->type)
     {
@@ -143,55 +203,81 @@ treeNode_t *differentiate(treeNode_t *node, const char differentiationVariable)
 
                     return _ADD(_DL(node), _DR(node));
 
-                    break;
-
                 case SUB:
 
                     return _SUB(_DL(node), _DR(node));
-
-                    break;
 
                 case MUL:
 
                     return _ADD(_MUL(_DL(node), _CR(node)) , _MUL(_CL(node), _DR(node)));
 
-                    break;
-
                 case DIV:
 
-                    return _DIV(_ADD(_MUL(_DL(node), _CR(node)) , _MUL(_CL(node), _DR(node))), _EXP(_CR(node), _NUM(2)));
-
-                    break;
+                    return _DIV(_SUB(_MUL(_DL(node), _CR(node)) , _MUL(_CL(node), _DR(node))), _EXP(_CR(node), _NUM(2)));
 
                 case EXP:
 
                     return _MUL(_EXP(_CL(node), _CR(node)), _ADD(_DIV(_MUL(_DL(node), _CR(node)), _CL(node)), _MUL(_LN(_CL(node)), _DR(node))));
 
-                    break;
-
                 case SIN:
 
                     return _MUL(_COS(_CR(node)), _DR(node));
-
-                    break;
 
                 case COS:
 
                     return _MUL(_SIN(_CR(node)), _MUL(_NUM(-1), _DR(node)));
 
-                    break;
-
                 case TAN:
 
                     return _MUL(_DR(node), _DIV(_NUM(1), _EXP(_COS(_CR(node)), _NUM(2))));
 
-                    break;
+                case COT:
+
+                    return _UNARY_MINUS(_MUL(_DR(node), _DIV(_NUM(1), _EXP(_SIN(_CR(node)), _NUM(2)))));
+
+                case ARCSIN:
+
+                    return _MUL(_DR(node), _DIV(_NUM(1), _SQRT(_SUB(_NUM(1), _EXP(_CR(node), _NUM(2))))));
+
+                case ARCCOS:
+
+                    return _UNARY_MINUS(_MUL(_DR(node), _DIV(_NUM(1), _SQRT(_SUB(_NUM(1), _EXP(_CR(node), _NUM(2)))))));
+
+                case ARCTAN:
+
+                    return _MUL(_DR(node), _DIV(_NUM(1), _ADD(_NUM(1), _EXP(_CR(node), _NUM(2)))));
+
+                case ARCCOT:
+
+                    return _UNARY_MINUS(_MUL(_DR(node), _DIV(_NUM(1), _ADD(_NUM(1), _EXP(_CR(node), _NUM(2))))));
+
+                case SINH:
+
+                    return _MUL(_COSH(_CR(node)), _DR(node));
+
+                case COSH:
+
+                    return _MUL(_SINH(_CR(node)), _DR(node));
+
+                case TANH:
+
+                    return _MUL(_DR(node), _DIV(_NUM(1), _EXP(_COSH(_CR(node)), _NUM(2))));
+
+                case COTH:
+
+                    return _UNARY_MINUS(_MUL(_DR(node), _DIV(_NUM(1), _EXP(_SINH(_CR(node)), _NUM(2)))));
 
                 case LN:
 
-                    return _MUL(_DIV(_NUM(1), _CR(node)), _DR(node));
+                    return _DIV(_DR(node), _CR(node));
 
-                    break;
+                case SQRT:
+
+                    return _DIV(_DR(node), _MUL(_NUM(2), _SQRT(_CR(node))));
+
+                case UNARY_MINUS:
+
+                    return _UNARY_MINUS(_DR(node));
 
                 default:
 
@@ -212,20 +298,36 @@ treeNode_t *differentiate(treeNode_t *node, const char differentiationVariable)
 
 treeNode_t *copyTree(treeNode_t *node)
 {
-    if (node == NULL)
-    {
-        return NULL;
-    }
+    if (node == NULL) return NULL;
 
     return createNode(node->type,  node->data,  copyTree(node->left), copyTree(node->right));
 }
 
 treeNode_t *optimize(treeNode_t *node)
 {
+    uint64_t hash = 5381;
+    uint64_t oldHash = 0;
+
+    while (oldHash != hash)
+    {
+        oldHash = hash;
+        hash = 5381;
+
+        constantOptimization(node);
+        neutralElementOptimization(node);
+
+        recountHash(node, &hash);
+    }
+
+    return node;
+}
+
+treeNode_t *constantOptimization(treeNode_t *node)
+{
     if (node == NULL) return NULL;
 
-    if (node->left != NULL)  optimize(node->left);
-    if (node->right != NULL) optimize(node->right);
+    if (node->left != NULL)  constantOptimization(node->left);
+    if (node->right != NULL) constantOptimization(node->right);
 
     if (node->type != OP) return node;
 
@@ -250,7 +352,7 @@ treeNode_t *optimize(treeNode_t *node)
                 node->data.val = node->left->data.val * node->right->data.val;
                 break;
 
-            case DIV://TODO - dobavit proverku na nolik
+            case DIV:
 
                 node->data.val = node->left->data.val / node->right->data.val;
                 break;
@@ -292,9 +394,64 @@ treeNode_t *optimize(treeNode_t *node)
                 node->data.val = tan(node->right->data.val);
                 break;
 
+            case COT:
+
+                node->data.val = 1.0 / tan(node->right->data.val);
+                break;
+
+            case ARCSIN:
+
+                node->data.val = asin(node->right->data.val);
+                break;
+
+            case ARCCOS:
+
+                node->data.val = acos(node->right->data.val);
+                break;
+
+            case ARCTAN:
+
+                node->data.val = atan(node->right->data.val);
+                break;
+
+            case ARCCOT:
+
+                node->data.val = atan(1.0 / (node->right->data.val));
+                break;
+
+            case SINH:
+
+                node->data.val = sinh((node->right->data.val));
+                break;
+
+            case COSH:
+
+                node->data.val = cosh((node->right->data.val));
+                break;
+
+            case TANH:
+
+                node->data.val = tanh((node->right->data.val));
+                break;
+
+            case COTH:
+
+                node->data.val = 1.0 / tanh((node->right->data.val));
+                break;
+
             case LN:
 
                 node->data.val = log(node->right->data.val);
+                break;
+
+            case SQRT:
+
+                node->data.val = sqrt((node->right->data.val));
+                break;
+
+            case UNARY_MINUS:
+
+                node->data.val = -(node->right->data.val);
                 break;
 
             default:
@@ -309,12 +466,12 @@ treeNode_t *optimize(treeNode_t *node)
     return node;
 }
 
-treeNode_t *secondOptimize(treeNode_t *node)
+treeNode_t *neutralElementOptimization(treeNode_t *node)
 {
     if (node == NULL) return NULL;
 
-    if (node->left != NULL)  secondOptimize(node->left);
-    if (node->right != NULL) secondOptimize(node->right);
+    if (node->left != NULL)  neutralElementOptimization(node->left);
+    if (node->right != NULL) neutralElementOptimization(node->right);
 
     if (node->left == NULL || node->right == NULL) return node;
 
@@ -345,7 +502,7 @@ treeNode_t *secondOptimize(treeNode_t *node)
 
             case SUB:
 
-                if (node->left->type == NUM && node->left->data.val == 0)
+                if (node->left->type == NUM && node->left->data.val == 0)// lj,fdbnmeyfhysq vbyec
                 {
                     treeNode_t *old = node->right;
                     free(node->left);
@@ -366,16 +523,13 @@ treeNode_t *secondOptimize(treeNode_t *node)
 
             case MUL:
 
-                if (node->left->type == NUM && node->left->data.val == 0)
-                {
-                    deleteNode(node->right);
-
-                    node->type = NUM;
-                    node->data.val = 0;
-                }
-                else if (node->right->type == NUM && node->right->data.val == 0)
+                if ((node->left->type == NUM && node->left->data.val == 0) || (node->right->type == NUM && node->right->data.val == 0))
                 {
                     deleteNode(node->left);
+                    deleteNode(node->right);
+
+                    node->left  = NULL;
+                    node->right = NULL;
 
                     node->type = NUM;
                     node->data.val = 0;
@@ -396,26 +550,46 @@ treeNode_t *secondOptimize(treeNode_t *node)
                     *node = *old;
                     free(old);
                 }
+                else if (node->left->type == NUM && node->left->data.val == -1)
+                {
+                    free(node->left);
+                    node->left = NULL;
+
+                    node->type = OP;
+                    node->data.op = UNARY_MINUS;
+                }
+                else if (node->right->type == NUM && node->right->data.val == -1)
+                {
+                    free(node->right);
+                    node->right = node->left;
+                    node->left = NULL;
+
+                    node->type = OP;
+                    node->data.op = UNARY_MINUS;
+                }
 
                 break;
 
             case DIV:
 
-                if (node->left->type == NUM && node->left->data.val == 1)
-                {
-                    treeNode_t *old = node->right;
-                    free(node->left);
-
-                    *node = *old;
-                    free(old);
-                }
-                else if (node->right->type == NUM && node->right->data.val == 1)
+                if (node->right->type == NUM && node->right->data.val == 1)
                 {
                     treeNode_t *old = node->left;
                     free(node->right);
 
                     *node = *old;
                     free(old);
+                }
+                else if (node->left->type == NUM && node->left->data.val == 0)
+                {
+                    deleteNode(node->left);
+                    deleteNode(node->right);
+
+                    node->left = NULL;
+                    node->right = NULL;
+
+                    node->type = NUM;
+                    node->data.val = 0;
                 }
 
                 break;
@@ -432,11 +606,14 @@ treeNode_t *secondOptimize(treeNode_t *node)
                 }
                 else if (node->right->type == NUM && node->right->data.val == 0)
                 {
+                    deleteNode(node->left);
+                    deleteNode(node->right);
+
+                    node->left  = NULL;
+                    node->right = NULL;
+
                     node->type = NUM;
                     node->data.val = 1;
-
-                    deleteNode(node->left);
-                    free(node->right);
                 }
 
                 break;
@@ -448,4 +625,182 @@ treeNode_t *secondOptimize(treeNode_t *node)
     }
 
     return node;
+}
+
+uint64_t recountHash(treeNode_t *node, uint64_t *hash)
+{
+    if (node == NULL) return 0;
+
+    recountHash(node->left, hash);
+    recountHash(node->right, hash);
+
+    for (uint8_t i = 0; i < sizeof(treeNode_t); i++)
+    {
+        *hash = (*hash << 5) + *hash + ((uint8_t*)node)[i];
+    }
+
+    return *hash;
+}
+
+void texDumpInit()
+{
+    fileOpening(&texFile, "logs/texDump.tex", "a");
+
+    fprintf(texFile,
+            "\\documentclass[12pt]{article}\n"
+            "\\usepackage[utf8]{inputenc}\n"
+            "\\usepackage[T2A]{fontenc}\n"
+            "\\usepackage[russian]{babel}\n"
+            "\\usepackage{amsmath, amssymb}\n"
+            "\\begin{document}\n"
+           );
+
+    return;
+}
+
+void texPlayfulDump(treeNode_t *node)
+{
+    int value = getRandomValue(sizeof(funnyPhrases) / sizeof(funnyPhrases[0]));
+    fprintf(texFile, "%s", funnyPhrases[value]);
+
+    fprintf(texFile, "\n\\[\n");
+    texNodeDump(node, texFile);
+    fprintf(texFile, "\n\\]\n");
+
+    return;
+}
+
+void texDumpClose(void)
+{
+    fprintf(texFile, "\n\\end{document}");
+    closeFile(&texFile);
+
+    return;
+}
+
+int getRandomValue(int value)
+{
+    return rand() % value;
+}
+
+void texNodeDump(treeNode_t *node, FILE *filePointer)
+{
+    switch (node->type)
+    {
+        case NUM:
+
+            fprintf(filePointer, TREE_SPEC, node->data.val);
+            break;
+
+        case VAR:
+
+            fprintf(filePointer, "%c", node->data.var);
+            break;
+
+        case OP:
+
+            texInfixOperationPrint(node, filePointer, node->data.op);
+            break;
+
+        default:
+
+            break;
+    }
+
+    return;
+}
+
+void texInfixOperationPrint(treeNode_t *node, FILE *filePointer, differentiatorOperations_t operation)
+{
+        switch (operation)
+    {
+        case ADD:
+
+            fprintf(filePointer, "(");
+            if (node->left) texNodeDump(node->left, filePointer);
+            fprintf(filePointer, "+");
+            if (node->right) texNodeDump(node->right, filePointer);
+            fprintf(filePointer, ")");
+            break;
+
+        case SUB:
+
+            fprintf(filePointer, "(");
+            if (node->left) texNodeDump(node->left, filePointer);
+            fprintf(filePointer, "-");
+            if (node->right) texNodeDump(node->right, filePointer);
+            fprintf(filePointer, ")");
+            break;
+
+        case MUL:
+
+            fprintf(filePointer, "{");
+            if (node->left) texNodeDump(node->left, filePointer);
+            fprintf(filePointer, "}\\cdot{");
+            if (node->right) texNodeDump(node->right, filePointer);
+            fprintf(filePointer, "}");
+            break;
+
+        case EXP:
+
+            if (node->left) texNodeDump(node->left, filePointer);
+            fprintf(filePointer, "^{");
+            if (node->right) texNodeDump(node->right, filePointer);
+            fprintf(filePointer, "}");
+            break;
+
+        default:
+
+            texPrefixOperationPrint(node, filePointer, operation);
+            break;
+    }
+
+    return;
+}
+
+void texPrefixOperationPrint(treeNode_t *node, FILE *filePointer, differentiatorOperations_t operation)
+{
+    switch (operation)
+    {
+        case DIV:
+
+            fprintf(filePointer, "\\frac{");
+            if (node->left) texNodeDump(node->left, filePointer);
+            fprintf(filePointer, "}{");
+            if (node->right) texNodeDump(node->right, filePointer);
+            fprintf(filePointer, "}");
+            break;
+
+        case SQRT:
+
+            fprintf(filePointer, "\\sqrt{");
+            if (node->right) texNodeDump(node->right, filePointer);
+            fprintf(filePointer, "}");
+            break;
+
+
+        case UNARY_MINUS:
+
+            fprintf(filePointer, "(-{");
+            if (node->right) texNodeDump(node->right, filePointer);
+            fprintf(filePointer, "})");
+            break;
+
+        case DIFF:
+
+            fprintf(filePointer, "({");
+            if (node->right) texNodeDump(node->right, filePointer);
+            fprintf(filePointer, "})'");
+            break;
+
+        default:
+
+            operationPrint(filePointer, operation);
+            fprintf(filePointer, "{");
+            if (node->right) texNodeDump(node->right, filePointer);
+            fprintf(filePointer, "}");
+            break;
+    }
+
+    return;
 }
