@@ -67,7 +67,7 @@ treeNode_t *neutralElementOptimization(treeNode_t *node);
 treeNode_t *optimize(treeNode_t *node);
 uint64_t   recountHash(treeNode_t *node, uint64_t *hash);
 
-treeNode_t *loadTree    (const char *fileName);
+// treeNode_t *loadTree    (const char *fileName);
 treeNode_t *createNode  (differentiatorNodeTypes_t type, nodeData_t data, treeNode_t *left, treeNode_t *right);
 
 void deleteNode         (treeNode_t *node);
@@ -76,8 +76,9 @@ void destroyTree        (treeNode_t *root);
 treeNode_t *treePrint   (treeNode_t *root, const char *fileName);
 void treeDump           (treeNode_t *node);
 
-void texDumpInit        ();
+void texDumpInit        (void);
 void texPlayfulDump     (treeNode_t *node);
+void finalJoke          (treeNode_t *node);
 void texDumpClose       (void);
 
 void operationPrint (FILE *filePointer, differentiatorOperations_t operation);

@@ -321,7 +321,6 @@ void operationPrint(FILE *filePointer, differentiatorOperations_t operation)
             fprintf(filePointer, "sqrt");
             break;
 
-
         case UNARY_MINUS:
 
             fprintf(filePointer, "-");

@@ -33,6 +33,6 @@ g++ src/tree.cpp \
 echo "Compilation completed. Running the program"
 echo "------------------------------------------------------------------------------------"
 
-bin/diff
+bin/diff "$@"
 
 pdflatex -interaction=nonstopmode -output-directory=logs logs/texDump.tex > /dev/null
