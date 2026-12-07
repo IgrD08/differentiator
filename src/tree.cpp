@@ -21,7 +21,7 @@ treeNode_t *createNode (differentiatorNodeTypes_t type, nodeData_t data, treeNod
     {
         LOG("Tree after adding ");
         operationPrint(logFile, newNode->data.op);
-        fprintf(logFile, " :\n", newNode->data.op);
+        fprintf(logFile, " :\n");
     }
     else if (newNode->type == NUM) LOG("Tree after adding " TREE_SPEC ":\n", newNode->data.val);
     else if (newNode->type == VAR) LOG("Tree after adding %c:\n", newNode->data.var);
