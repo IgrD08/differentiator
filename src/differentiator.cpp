@@ -2,8 +2,12 @@
 #include "../include/differentiator.h"
 #include "../include/DSL.h"
 
+//INFIX READ -- old version of parsing function, ready for using, if it's necessary
 // static treeNode_t *loadNode(char *treeBuffer, int *index);
 // static treeNode_t *createNodeWithCorrectType(char *string, treeNode_t *left, treeNode_t *right);
+//---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+//RECURSIVE DESCENT -- internal functions for parsing mathematical expression
 static treeNode_t *getN(const char *string, int *token);
 static treeNode_t *getE(const char *string, int *token);
 static treeNode_t *getT(const char *string, int *token);
@@ -11,19 +15,28 @@ static treeNode_t *getP(const char *string, int *token);
 static treeNode_t *getF(const char *string, int *token);
 static treeNode_t *getV(const char *string, int *token);
 static treeNode_t *getU(const char *string, int *token, char *operation);
+//---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+//TEX FUNCTIONS -- internal functions for tex dump
 static void texNodeDump(treeNode_t *node, FILE *filePointer, int  priority);
 static void texPrefixOperationPrint(treeNode_t *node, FILE *filePointer, differentiatorOperations_t operation, int priority);
 static void texInfixOperationPrint(treeNode_t *node, FILE *filePointer, differentiatorOperations_t operation);
-static void expandDiffs(treeNode_t *node, const char differentiationVariable);
-static treeNode_t *applyDiffRule(treeNode_t *node, const char differentiationVariable);
 static int determinePriority(differentiatorOperations_t operation);
 static int getRandomValue(int value);
+//---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+//TEX FUNCTIONS -- internal functions for differentiation
+static void expandDiffs(treeNode_t *node, const char differentiationVariable);
+static treeNode_t *applyDiffRule(treeNode_t *node, const char differentiationVariable);
+//---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
 static treeNode_t *texRoot = NULL;
 static FILE *texFile = NULL;
 static const char *funnyPhrases[] = {
                                      "Очевидно, что от предыдущего шага можно перейти к:\n", "Путем несложных математических преобразований получим:\n", "Нетрудно заметить, что выражение можно упростить до:\n"
                                     };
-//INFIX READ -- OLD VERSION OF READING FUNCTION
+
+//INFIX READ -- old version of parsing function, ready for using, if it's necessary
 // treeNode_t *loadTree(const char *fileName)
 // {
 //     FILE *filePointer = NULL;
@@ -184,8 +197,8 @@ treeNode_t *getG(const char *fileName)
 
     if (treeBuffer[token] != '$')
     {
-        free(treeBuffer);
         syntaxError(treeBuffer, &token, '$');
+        free(treeBuffer);
         return NULL;
     }
 
@@ -356,7 +369,7 @@ treeNode_t *getU(const char *string, int *token, char *operation)
     return node;
 }
 
-void syntaxError(const char *string, int *token, char expected)
+__attribute__((noreturn)) void syntaxError(const char *string, int *token, char expected)
 {
     printf("Syntax error: expected <<%c>>, got <<%c>>\n", expected, string[*token]);
 
@@ -377,8 +390,6 @@ void syntaxError(const char *string, int *token, char expected)
     printf("\033[032m%c\n\033[0m", expected);
 
     exit(EXIT_FAILURE);
-
-    return;
 }
 
 treeNode_t *differentiate(treeNode_t *node, const char differentiationVariable)
@@ -939,11 +950,11 @@ int determinePriority(differentiatorOperations_t operation)
     switch (operation)
     {
         case ADD:
-        case SUB: return 1;
+        case SUB:  return 1;
         case MUL:
         case DIV:
         case SQRT: return 2;
-        case EXP: return 4;
+        case EXP:  return 4;
         case SIN:
         case COS:
         case TAN:
@@ -956,9 +967,9 @@ int determinePriority(differentiatorOperations_t operation)
         case COSH:
         case TANH:
         case COTH:
-        case LN: return 3;
+        case LN:  return 3;
 
-        default: return -1;
+        default:  return -1;
     }
 
     return -1;

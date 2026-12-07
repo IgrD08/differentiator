@@ -19,7 +19,7 @@ int main(int argc, char *argv[])
     texDumpInit();
     fprintf(logFile, "<pre>\n");
 
-    // treeNode_t *root = loadTree("sex.txt");
+    // treeNode_t *root = loadTree(argv[1]);
     treeNode_t *root = getG(argv[1]);
     treeNode_t *newRoot = differentiate(root, 'x');
 
